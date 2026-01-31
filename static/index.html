@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Debate: Real Madrid vs Benfica</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>The Ultimate Debate</h1>
+        <div class="subtitle">Gemini (Madrid) vs GPT (Benfica) - A Heated Rivalry</div>
+    </header>
+
+    <div class="container">
+        <div class="input-box">
+            <input type="text" id="topic" placeholder="Enter a debate topic (e.g., The referee's handball call)..." autocomplete="off">
+            <button id="start-btn">ENGAGE</button>
+        </div>
+
+        <div id="status-msg" class="status"></div>
+        <div id="debate-area"></div>
+    </div>
+
+    <script>
+        const topicInput = document.getElementById('topic');
+        const startBtn = document.getElementById('start-btn');
+        const debateArea = document.getElementById('debate-area');
+        const statusMsg = document.getElementById('status-msg');
+
+        startBtn.addEventListener('click', () => {
+            const topic = topicInput.value.trim();
+            if (!topic) return;
+
+            // Clear previous debate
+            debateArea.innerHTML = '';
+            startBtn.disabled = true;
+            statusMsg.textContent = 'The fans are entering the stadium...';
+
+            const eventSource = new EventSource(`/debate?topic=${encodeURIComponent(topic)}`);
+
+            eventSource.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+
+                if (data.done) {
+                    statusMsg.textContent = 'The debate has cooled down (for now).';
+                    startBtn.disabled = false;
+                    eventSource.close();
+                    return;
+                }
+
+                if (data.error) {
+                    statusMsg.textContent = `Error: ${data.error}`;
+                    startBtn.disabled = false;
+                    eventSource.close();
+                    return;
+                }
+
+                addMessage(data.agent, data.text);
+            };
+
+            eventSource.onerror = (err) => {
+                console.error("EventSource failed:", err);
+                statusMsg.textContent = 'Connection lost. Check your API keys.';
+                startBtn.disabled = false;
+                eventSource.close();
+            };
+        });
+
+        function addMessage(agent, text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${agent}`;
+            
+            const nameDiv = document.createElement('div');
+            nameDiv.className = 'agent-name';
+            nameDiv.textContent = agent === 'RealMadridFan' ? 'Real Madrid Fan (Gemini)' : 'Benfica Fan (GPT-4o)';
+            
+            const textDiv = document.createElement('div');
+            textDiv.className = 'text';
+            textDiv.textContent = text;
+
+            msgDiv.appendChild(nameDiv);
+            msgDiv.appendChild(textDiv);
+            debateArea.appendChild(msgDiv);
+
+            // Auto scroll
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            statusMsg.textContent = `${agent} is shouting...`;
+        }
+    </script>
+</body>
+</html>
